@@ -6,7 +6,7 @@ plugins {
 android {
     namespace = "com.framegen.mobile"
     compileSdk = 34
-    ndkVersion = "26.1.10909125"
+    ndkVersion = "28.1.13356709"
 
     defaultConfig {
         applicationId = "com.framegen.mobile"
