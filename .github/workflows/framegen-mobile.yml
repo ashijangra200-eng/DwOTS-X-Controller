@@ -20,7 +20,17 @@ jobs:
         with:
           packages: "platform-tools"
       - name: Install Android NDK and CMake
-        run: sdkmanager "ndk;30.0.16248370" "cmake;3.22.1"
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if sdkmanager "ndk;30.0.16248370" "cmake;3.22.1"; then
+              exit 0
+            fi
+            echo "Android SDK download failed on attempt $attempt; retrying..."
+            sleep 10
+          done
+          echo "Unable to install Android NDK/CMake after 3 attempts"
+          exit 1
       - name: Fetch pinned ncnn Android Vulkan package
         run: |
           set -euo pipefail
