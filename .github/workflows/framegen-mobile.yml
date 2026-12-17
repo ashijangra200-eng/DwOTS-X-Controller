@@ -26,8 +26,12 @@ jobs:
           set -euo pipefail
           curl -fL --retry 3 "https://github.com/Tencent/ncnn/releases/download/20261020/ncnn-20261020-android-vulkan.zip" -o ncnn-android-vulkan.zip
           unzip -q ncnn-android-vulkan.zip
+          test -f ncnn-20261020-android-vulkan/arm64-v8a/lib/cmake/ncnn/ncnnConfig.cmake
           mkdir -p FrameGenMobile/app/src/main/cpp/ncnn
           cp -a ncnn-20261020-android-vulkan/arm64-v8a FrameGenMobile/app/src/main/cpp/ncnn/
+          echo "ncnn package files:"
+          find FrameGenMobile/app/src/main/cpp/ncnn/arm64-v8a -maxdepth 4 -type f | head -40
+          test -f FrameGenMobile/app/src/main/cpp/ncnn/arm64-v8a/lib/cmake/ncnn/ncnnConfig.cmake
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.6"
