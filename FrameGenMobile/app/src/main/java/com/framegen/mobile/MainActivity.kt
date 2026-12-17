@@ -6,6 +6,7 @@ import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
@@ -13,6 +14,8 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -85,6 +88,18 @@ private fun FrameGenDashboard() {
     var usageAllowed by remember { mutableStateOf(hasUsageAccess(context)) }
     var displayHz by remember { mutableStateOf(readDisplayHz(context)) }
 
+    val projectionManager = remember { context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager }
+    val captureLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK && result.data != null) {
+            val captureIntent = Intent(context, CaptureService::class.java).apply {
+                action = CaptureService.ACTION_START
+                putExtra(CaptureService.EXTRA_RESULT_CODE, result.resultCode)
+                putExtra(CaptureService.EXTRA_RESULT_DATA, result.data)
+            }
+            androidx.core.content.ContextCompat.startForegroundService(context, captureIntent)
+        }
+    }
+
     LaunchedEffect(Unit) {
         while (true) {
             val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
@@ -143,8 +158,18 @@ private fun FrameGenDashboard() {
             InfoRow("GPU telemetry", "Not exposed to regular apps")
         }
 
+        PanelCard("Capture diagnostics") {
+            Text("User-approved screen capture. Measures captured frames per second, not BGMI render FPS or generated FPS.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+            Button(onClick = { captureLauncher.launch(projectionManager.createScreenCaptureIntent()) }, colors = ButtonDefaults.buttonColors(containerColor = Accent)) {
+                Text("Start capture diagnostics", color = Color(0xFF07130C))
+            }
+            Button(onClick = { context.startService(Intent(context, CaptureService::class.java).setAction(CaptureService.ACTION_STOP)) }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF303A35))) {
+                Text("Stop capture", color = Color.White)
+            }
+        }
+
         PanelCard("Frame & performance controls") {
-            StatusPill("FRAME INTERPOLATION", "NOT AVAILABLE")
+            StatusPill("LSFG FRAME INTERPOLATION", "ENGINE NOT INTEGRATED")
             Text(
                 "This app cannot capture BGMI's private render frames or inject interpolated frames into the system display using public, non-root Android APIs. The 90 → 120 FPS target is not active.",
                 color = Color.White, fontSize = 13.sp, lineHeight = 19.sp
