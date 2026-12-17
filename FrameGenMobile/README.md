@@ -1,24 +1,28 @@
-# FrameGen Mobile
+# Security X / FrameGen Mobile
 
-Android Studio project scaffold for the Poco X6 Pro device profile.
+An independent HyperOS Security-inspired gaming companion for Poco X6 Pro.
 
-## Current status
-The current APK is a device-profile dashboard and telemetry scaffold. It does **not** yet generate, interpolate, or inject frames. The 90 -> 120 FPS figures are requested targets, not measured output.
+## Current implementation
+- Security-style gaming dashboard.
+- BGMI and PUBG Global launch shortcuts.
+- Battery percentage and battery temperature monitoring.
+- Android thermal status, CPU core count, and display refresh-rate readout.
+- Shortcuts to Android display, power, and app-permission settings.
+- Usage Access prompt for optional game detection.
 
-## Mali LSFG integration
-The intended frame-generation route is an LSFG-Mali-style port using Android screen capture/overlay, the Android LSFG session layer, the Vulkan engine, and a compatible PanVK driver. See [MALI_LSFG_PORT.md](MALI_LSFG_PORT.md) for the verified source links, licensing constraints, implementation plan, and device-validation requirements.
+## Important limitations
+This app does not replace Xiaomi's signed `com.miui.securitycenter` package. Android requires a compatible signing certificate for an app update to replace an existing package. Keep the original Xiaomi Security app installed.
 
-The public lsfg-mali repository currently publishes technical documentation but not its app-shell/native source or build scripts. Its APK can be used as a compatibility reference, not copied into this app as source. FrameGen must not bundle Lossless.dll or extracted proprietary shaders; users must provide their own legitimate DLL if the integration requires it.
+The app does not currently change GPU clocks, override BGMI's FPS cap, read reliable in-game FPS, or generate/inject interpolated frames. A 120 Hz display is not proof that a game is rendering at 120 FPS.
 
-## Why the real engine is a separate milestone
-A regular, non-root Android application cannot inject generated frames into BGMI's private renderer or replace its swapchain. An LSFG-style capture/overlay pipeline is a separate rendering path and adds latency. Compatibility with the Poco X6 Pro's Mali-G615 MC6 is not established by the published Mali-G610 test.
+Xiaomi documents Game Turbo GPU profiles and Smart frame rate on supported devices. Whether those controls are exposed on a particular Poco X6 Pro firmware build must be verified on-device. This companion does not claim to enable hidden Xiaomi-only features.
 
 ## Build
-Open the `FrameGenMobile` directory in Android Studio, use JDK 17, and build the `app` debug variant. The GitHub Actions workflow also builds the debug APK and uploads it as an artifact.
+Open this directory in Android Studio with JDK 17 and build the app debug variant. GitHub Actions is configured to build and upload the debug APK on changes under `FrameGenMobile/`.
 
 ## Device target
 - Poco X6 Pro
 - MediaTek Dimensity 8300 Ultra
 - Mali-G615 MC6
-- Android 16
-- Non-root target
+- HyperOS 3 / Android 16
+- Non-root
