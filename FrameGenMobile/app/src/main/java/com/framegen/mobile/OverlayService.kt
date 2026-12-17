@@ -22,6 +22,7 @@ import android.view.Gravity
 import android.view.WindowManager
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
+import java.util.concurrent.Executors
 
 /** Floating diagnostics panel; Android does not expose another app's true rendered FPS here. */
 class OverlayService : Service() {
@@ -32,11 +33,14 @@ class OverlayService : Service() {
         private const val NOTIFICATION_ID = 73
     }
     private val handler = Handler(Looper.getMainLooper())
+    private val probeExecutor = Executors.newSingleThreadExecutor()
+    @Volatile private var gameFps = "Needs Shizuku"
     private var windowManager: WindowManager? = null
     private var panel: TextView? = null
     private val refreshTask = object : Runnable {
         override fun run() {
             updatePanel()
+            probeExecutor.execute { gameFps = SurfaceFlingerFps.read(this@OverlayService) }
             handler.postDelayed(this, 1200L)
         }
     }
@@ -123,7 +127,7 @@ class OverlayService : Service() {
                 else -> "Unknown"
             }
         } else "N/A"
-        panel?.text = "FRAMEGEN  •  MONITOR\nGame FPS: unavailable\nDisplay: $hz\nBattery: $temp\nThermal: $thermal"
+        panel?.text = "FRAMEGEN  •  MONITOR\nGame FPS: $gameFps\nDisplay: $hz\nBattery: $temp\nThermal: $thermal"
     }
 
     private fun createNotificationChannel() {
@@ -136,6 +140,7 @@ class OverlayService : Service() {
 
     private fun stopPanel() {
         handler.removeCallbacks(refreshTask)
+        probeExecutor.shutdownNow()
         panel?.let { runCatching { windowManager?.removeView(it) } }
         panel = null
         stopForeground(STOP_FOREGROUND_REMOVE)
