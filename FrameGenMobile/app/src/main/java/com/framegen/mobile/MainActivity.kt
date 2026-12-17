@@ -194,6 +194,18 @@ private fun FrameGenDashboard() {
                 Text("STOP FLOATING MONITOR", color = Color.White)
             }
         }
+        PanelCard("Game FPS access (Shizuku)") {
+            Text("Install and start Shizuku with Wireless debugging, then grant FrameGen Mobile permission. The overlay will try to read BGMI SurfaceFlinger presented-frame timestamps. Readings marked * are estimates; HyperOS may block this data.", color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
+            Button(onClick = {
+                runCatching {
+                    if (!rikka.shizuku.Shizuku.pingBinder()) context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/download/")))
+                    else if (rikka.shizuku.Shizuku.checkSelfPermission() != android.content.pm.PackageManager.PERMISSION_GRANTED) rikka.shizuku.Shizuku.requestPermission(1001)
+                    else Toast.makeText(context, "Shizuku access is already granted. Restart the floating monitor.", Toast.LENGTH_LONG).show()
+                }.onFailure { Toast.makeText(context, "Start Shizuku first", Toast.LENGTH_SHORT).show() }
+            }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Accent)) {
+                Text("SET UP GAME FPS ACCESS", color = Color(0xFF07130C), fontWeight = FontWeight.Bold)
+            }
+        }
         PanelCard("Frame generation") {
             StatusPill("LSFG / FRAME INTERPOLATION", "NOT INTEGRATED")
             Text("No fake FPS switch: generating and inserting frames into BGMI requires a compatible rendering pipeline and device-level support. This build does not claim to do that.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
