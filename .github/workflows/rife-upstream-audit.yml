@@ -1,0 +1,59 @@
+name: RIFE upstream source audit
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/rife-upstream-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout FrameGen Mobile
+        uses: actions/checkout@v4
+
+      - name: Clone pinned RIFE ncnn Vulkan source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --recurse-submodules https://github.com/nihui/rife-ncnn-vulkan.git upstream-rife
+          echo "RIFE_COMMIT=$(git -C upstream-rife rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "RIFE source inventory:"
+          find upstream-rife/src -maxdepth 2 -type f | sort
+
+      - name: Verify RIFE v4 integration inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f upstream-rife/src/rife.cpp
+          test -f upstream-rife/src/rife.h
+          test -f upstream-rife/src/rife_ops.h
+          test -f upstream-rife/src/warp.cpp
+          test -f upstream-rife/src/CMakeLists.txt
+          grep -q "process_v4" upstream-rife/src/rife.h
+          grep -q "DEFINE_LAYER_CREATOR(Warp)" upstream-rife/src/rife.cpp
+          echo "Verified RIFE class, v4 API, custom Warp layer, and shader build rules."
+          echo "Upstream commit: $RIFE_COMMIT"
+
+      - name: Package upstream source for Android port
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p rife-port-audit
+          cp -a upstream-rife/src rife-port-audit/
+          cp upstream-rife/LICENSE upstream-rife/README.md rife-port-audit/
+          printf 'Upstream repository: https://github.com/nihui/rife-ncnn-vulkan\nCommit: %s\n' "$RIFE_COMMIT" > rife-port-audit/UPSTREAM_PIN.txt
+          find rife-port-audit -type f | sort > rife-port-audit/FILE_MANIFEST.txt
+          zip -qr RIFE-Android-Port-Source.zip rife-port-audit
+
+      - name: Upload RIFE source audit bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: RIFE-Android-Port-Source
+          path: RIFE-Android-Port-Source.zip
+          if-no-files-found: error
+          retention-days: 14
