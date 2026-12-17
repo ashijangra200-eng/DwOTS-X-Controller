@@ -1,6 +1,6 @@
 #include <jni.h>
 #include <string>
-#include <ncnn/gpu.h>
+#include <gpu.h>
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_framegen_mobile_NcnnProbe_nativeProbe(JNIEnv* env, jobject /* thiz */) {
