@@ -28,7 +28,9 @@ object SurfaceFlingerFps {
         } catch (_: SecurityException) { "Grant Shizuku" } catch (_: Exception) { "Probe unavailable" }
     }
     private fun command(command: String): String {
-        val p = Shizuku.newProcess(arrayOf("sh", "-c", command), null, null)
+        val method = Shizuku::class.java.getDeclaredMethod("newProcess", Array<String>::class.java, Array<String>::class.java, String::class.java)
+        method.isAccessible = true
+        val p = method.invoke(null, arrayOf("sh", "-c", command), null, null) as Process
         val output = p.inputStream.bufferedReader().use { it.readText() }
         runCatching { p.waitFor() }
         return output
