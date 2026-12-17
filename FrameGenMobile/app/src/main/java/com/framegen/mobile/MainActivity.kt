@@ -81,41 +81,28 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun FrameGenDashboard() {
     val context = LocalContext.current
-    var batteryPercent by remember { mutableStateOf("Reading…") }
-    var batteryTemp by remember { mutableStateOf("Reading…") }
-    var thermal by remember { mutableStateOf("Checking…") }
-    var foregroundGame by remember { mutableStateOf("Not detected") }
+    var battery by remember { mutableStateOf("…") }
+    var temp by remember { mutableStateOf("…") }
+    var thermal by remember { mutableStateOf("…") }
+    var refresh by remember { mutableStateOf(readDisplayHz(context)) }
+    var game by remember { mutableStateOf("BGMI") }
     var usageAllowed by remember { mutableStateOf(hasUsageAccess(context)) }
-    var displayHz by remember { mutableStateOf(readDisplayHz(context)) }
-
-    val projectionManager = remember { context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager }
-    val captureLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == android.app.Activity.RESULT_OK && result.data != null) {
-            val captureIntent = Intent(context, CaptureService::class.java).apply {
-                action = CaptureService.ACTION_START
-                putExtra(CaptureService.EXTRA_RESULT_CODE, result.resultCode)
-                putExtra(CaptureService.EXTRA_RESULT_DATA, result.data)
-            }
-            androidx.core.content.ContextCompat.startForegroundService(context, captureIntent)
-        }
-    }
 
     LaunchedEffect(Unit) {
         while (true) {
-            val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-            if (battery != null) {
-                val level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-                val scale = battery.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
-                batteryPercent = if (level >= 0 && scale > 0) "${(level * 100) / scale}%" else "Unavailable"
-                val temp = battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1)
-                batteryTemp = if (temp >= 0) String.format("%.1f °C", temp / 10f) else "Unavailable"
+            val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            if (intent != null) {
+                val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+                val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+                battery = if (level >= 0 && scale > 0) "${level * 100 / scale}%" else "Unavailable"
+                val t = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1)
+                temp = if (t >= 0) String.format("%.1f°C", t / 10f) else "Unavailable"
             }
             val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
-            thermal = if (Build.VERSION.SDK_INT >= 29) thermalLabel(pm.currentThermalStatus) else "API unavailable"
-            displayHz = readDisplayHz(context)
+            thermal = if (Build.VERSION.SDK_INT >= 29) thermalLabel(pm.currentThermalStatus) else "Unavailable"
+            refresh = readDisplayHz(context)
             usageAllowed = hasUsageAccess(context)
-            foregroundGame = if (usageAllowed) detectGame(context) else "Permission needed"
-            delay(1500)
+            delay(2000)
         }
     }
 
@@ -123,77 +110,72 @@ private fun FrameGenDashboard() {
         Modifier.fillMaxSize().background(Bg).verticalScroll(rememberScrollState()).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("FrameGen Mobile", fontSize = 29.sp, fontWeight = FontWeight.Bold, color = Color.White)
-        Text("POCO X6 PRO PROFILE  •  NO ADS  •  NO ROOT", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Metric("INPUT", "90 FPS", Modifier.weight(1f))
-            Metric("TARGET", "120 FPS", Modifier.weight(1f))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("🛡", fontSize = 27.sp)
+            Column {
+                Text("Security X", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                Text("GAMING CENTER  •  POCO X6 PRO", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
         }
-
-        PanelCard("BGMI / PUBG launcher") {
-            Text("Detected game: $foregroundGame", color = if (foregroundGame == "Not detected") Muted else Accent, fontSize = 14.sp)
+        PanelCard("Game Turbo") {
+            Text("Choose your game", color = Muted, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { launchGame(context, BGMI) }, colors = ButtonDefaults.buttonColors(containerColor = Accent)) {
-                    Text("Open BGMI", color = Color(0xFF07130C))
+                Button(onClick = { game = "BGMI" }, colors = ButtonDefaults.buttonColors(containerColor = if (game == "BGMI") Accent else Color(0xFF303A35))) {
+                    Text("BGMI", color = if (game == "BGMI") Color(0xFF07130C) else Color.White)
                 }
-                Button(onClick = { launchGame(context, PUBG_GLOBAL) }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF303A35))) {
-                    Text("PUBG Global", color = Color.White)
+                Button(onClick = { game = "PUBG Global" }, colors = ButtonDefaults.buttonColors(containerColor = if (game == "PUBG Global") Accent else Color(0xFF303A35))) {
+                    Text("PUBG Global", color = if (game == "PUBG Global") Color(0xFF07130C) else Color.White)
                 }
+            }
+            Button(onClick = { launchGame(context, if (game == "BGMI") BGMI else PUBG_GLOBAL) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Accent)) {
+                Text("LAUNCH $game", color = Color(0xFF07130C), fontWeight = FontWeight.Bold)
+            }
+        }
+        PanelCard("Frame rate & display") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column {
+                    Text("Display refresh", color = Muted, fontSize = 12.sp)
+                    Text(refresh, color = Accent, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("Target", color = Muted, fontSize = 12.sp)
+                    Text("120 Hz", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Text("A 120 Hz panel does not mean BGMI renders at 120 FPS. Actual game FPS is controlled by the game, device profile and thermal limits.", color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
+            Button(onClick = { context.startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS)) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF303A35))) {
+                Text("OPEN DISPLAY SETTINGS", color = Color.White)
+            }
+        }
+        PanelCard("Performance monitor") {
+            InfoRow("Battery", battery)
+            InfoRow("Battery temperature", temp)
+            InfoRow("Thermal status", thermal)
+            InfoRow("CPU cores", Runtime.getRuntime().availableProcessors().toString())
+            InfoRow("GPU frequency / load", "Not exposed to normal apps")
+            InfoRow("Live game FPS", "Not yet available")
+        }
+        PanelCard("Gaming optimizations") {
+            Text("These shortcuts open Android settings. They do not silently overclock the chipset or change BGMI's FPS limit.", color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
+            Button(onClick = { context.startActivity(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF303A35))) {
+                Text("BATTERY / POWER SETTINGS", color = Color.White)
+            }
+            Button(onClick = { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF303A35))) {
+                Text("APP PERMISSIONS", color = Color.White)
             }
             if (!usageAllowed) {
-                Text("Allow Usage Access to enable automatic game detection.", color = Muted, fontSize = 12.sp)
-                Button(onClick = { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }) {
-                    Text("Grant Usage Access")
+                Button(onClick = { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("ENABLE GAME DETECTION")
                 }
+            } else {
+                Text("Game detection permission: enabled", color = Accent, fontSize = 12.sp)
             }
         }
-
-        PanelCard("Live device monitor") {
-            InfoRow("Battery", batteryPercent)
-            InfoRow("Battery temperature", batteryTemp)
-            InfoRow("Android thermal state", thermal)
-            InfoRow("Display refresh mode", displayHz)
-            InfoRow("CPU cores", Runtime.getRuntime().availableProcessors().toString())
-            InfoRow("GPU telemetry", "Not exposed to regular apps")
+        PanelCard("Frame generation") {
+            StatusPill("LSFG / FRAME INTERPOLATION", "NOT INTEGRATED")
+            Text("No fake FPS switch: generating and inserting frames into BGMI requires a compatible rendering pipeline and device-level support. This build does not claim to do that.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
         }
-
-        PanelCard("Capture diagnostics") {
-            Text("User-approved screen capture. Measures captured frames per second, not BGMI render FPS or generated FPS.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
-            Button(onClick = { captureLauncher.launch(projectionManager.createScreenCaptureIntent()) }, colors = ButtonDefaults.buttonColors(containerColor = Accent)) {
-                Text("Start capture diagnostics", color = Color(0xFF07130C))
-            }
-            Button(onClick = { context.startService(Intent(context, CaptureService::class.java).setAction(CaptureService.ACTION_STOP)) }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF303A35))) {
-                Text("Stop capture", color = Color.White)
-            }
-        }
-
-        PanelCard("Frame & performance controls") {
-            StatusPill("LSFG FRAME INTERPOLATION", "ENGINE NOT INTEGRATED")
-            Text(
-                "This app cannot capture BGMI's private render frames or inject interpolated frames into the system display using public, non-root Android APIs. The 90 → 120 FPS target is not active.",
-                color = Color.White, fontSize = 13.sp, lineHeight = 19.sp
-            )
-            StatusPill("IN-GAME FPS METER", "NOT AVAILABLE")
-            Text(
-                "Android exposes the display refresh mode, not a reliable per-game FPS counter to ordinary apps. A 120 Hz display does not prove BGMI is rendering at 120 FPS.",
-                color = Muted, fontSize = 12.sp, lineHeight = 18.sp
-            )
-            Button(
-                onClick = { context.startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS)) },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF303A35))
-            ) { Text("Open display settings", color = Color.White) }
-            Button(
-                onClick = { context.startActivity(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)) },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF303A35))
-            ) { Text("Open battery settings", color = Color.White) }
-        }
-
-        Text(
-            "Monitoring is best-effort. Battery temperature is the battery sensor, not CPU/GPU temperature. Performance controls that require Xiaomi system privileges are not simulated.",
-            color = Muted, fontSize = 11.sp, lineHeight = 16.sp
-        )
-        Spacer(Modifier.height(8.dp))
+        Text("Security X is an independent companion interface, not a replacement for Xiaomi Security. Keep the original system app installed.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
     }
 }
 
