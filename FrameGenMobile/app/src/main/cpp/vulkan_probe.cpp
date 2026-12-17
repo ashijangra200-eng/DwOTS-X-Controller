@@ -39,7 +39,7 @@ Java_com_framegen_mobile_VulkanProbe_nativeProbe(JNIEnv* env, jobject /* thiz */
     vkEnumeratePhysicalDevices(instance, &count, devices.data());
 
     std::ostringstream out;
-    out << "Vulkan physical devices: " << count << "\\n";
+    out << "Vulkan physical devices: " << count << "\n";
     for (uint32_t i = 0; i < count; ++i) {
         VkPhysicalDeviceProperties props{};
         vkGetPhysicalDeviceProperties(devices[i], &props);
@@ -83,15 +83,15 @@ Java_com_framegen_mobile_VulkanProbe_nativeProbe(JNIEnv* env, jobject /* thiz */
             }
         }
 
-        if (i) out << "\\n";
+        if (i) out << "\n";
         out << "GPU " << (i + 1) << ": " << props.deviceName
-            << "\\nVulkan API: " << versionString(props.apiVersion)
-            << "\\nDriver version: " << props.driverVersion
-            << "\\nGraphics queue: " << (graphics ? "YES" : "NO")
-            << "\\nCompute queue: " << (compute ? "YES" : "NO")
-            << "\\nFP16 shader feature: " << (float16 ? "YES" : "NO / not exposed")
-            << "\\nKHR 16-bit storage: " << (hasExt(VK_KHR_16BIT_STORAGE_EXTENSION_NAME) ? "YES" : "NO")
-            << "\\nDevice extensions: " << extCount;
+            << "\nVulkan API: " << versionString(props.apiVersion)
+            << "\nDriver version: " << props.driverVersion
+            << "\nGraphics queue: " << (graphics ? "YES" : "NO")
+            << "\nCompute queue: " << (compute ? "YES" : "NO")
+            << "\nFP16 shader feature: " << (float16 ? "YES" : "NO / not exposed")
+            << "\nKHR 16-bit storage: " << (hasExt(VK_KHR_16BIT_STORAGE_EXTENSION_NAME) ? "YES" : "NO")
+            << "\nDevice extensions: " << extCount;
     }
     vkDestroyInstance(instance, nullptr);
     std::string text = out.str();
