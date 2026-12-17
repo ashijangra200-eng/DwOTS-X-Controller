@@ -21,6 +21,13 @@ jobs:
           packages: "platform-tools"
       - name: Install Android NDK and CMake
         run: sdkmanager "ndk;26.1.10909125" "cmake;3.22.1"
+      - name: Fetch pinned ncnn Android Vulkan package
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 "https://github.com/Tencent/ncnn/releases/download/20261020/ncnn-20261020-android-vulkan.zip" -o ncnn-android-vulkan.zip
+          unzip -q ncnn-android-vulkan.zip
+          mkdir -p FrameGenMobile/app/src/main/cpp/ncnn
+          cp -a ncnn-20261020-android-vulkan/arm64-v8a FrameGenMobile/app/src/main/cpp/ncnn/
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.6"
