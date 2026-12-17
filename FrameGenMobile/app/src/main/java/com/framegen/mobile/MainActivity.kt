@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -87,6 +88,7 @@ private fun FrameGenDashboard() {
     var refresh by remember { mutableStateOf(readDisplayHz(context)) }
     var game by remember { mutableStateOf("BGMI") }
     var usageAllowed by remember { mutableStateOf(hasUsageAccess(context)) }
+    var overlayAllowed by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -102,6 +104,7 @@ private fun FrameGenDashboard() {
             thermal = if (Build.VERSION.SDK_INT >= 29) thermalLabel(pm.currentThermalStatus) else "Unavailable"
             refresh = readDisplayHz(context)
             usageAllowed = hasUsageAccess(context)
+            overlayAllowed = Settings.canDrawOverlays(context)
             delay(2000)
         }
     }
@@ -169,6 +172,26 @@ private fun FrameGenDashboard() {
                 }
             } else {
                 Text("Game detection permission: enabled", color = Accent, fontSize = 12.sp)
+            }
+        }
+        PanelCard("Floating gaming monitor") {
+            Text("Show a compact panel over BGMI with display refresh, battery temperature and thermal status.", color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
+            Text("True in-game FPS is not exposed to ordinary non-root apps on this device. The overlay will label it unavailable rather than invent a number.", color = Color(0xFFFFC078), fontSize = 11.sp, lineHeight = 16.sp)
+            Button(onClick = {
+                if (Settings.canDrawOverlays(context)) {
+                    val serviceIntent = Intent(context, OverlayService::class.java).setAction(OverlayService.ACTION_START)
+                    if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(serviceIntent) else context.startService(serviceIntent)
+                    Toast.makeText(context, "Floating monitor started", Toast.LENGTH_SHORT).show()
+                } else {
+                    context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
+                }
+            }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Accent)) {
+                Text(if (overlayAllowed) "START FLOATING MONITOR" else "ALLOW DISPLAY OVER OTHER APPS", color = Color(0xFF07130C), fontWeight = FontWeight.Bold)
+            }
+            Button(onClick = {
+                context.startService(Intent(context, OverlayService::class.java).setAction(OverlayService.ACTION_STOP))
+            }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF303A35))) {
+                Text("STOP FLOATING MONITOR", color = Color.White)
             }
         }
         PanelCard("Frame generation") {
@@ -252,14 +275,15 @@ private fun detectGame(context: Context): String {
 }
 
 private fun launchGame(context: Context, packageName: String) {
-    val launch = context.packageManager.getLaunchIntentForPackage(packageName)
-    if (launch != null) {
-        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(launch)
-    } else {
-        val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName"))
-        market.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { context.startActivity(market) }
+    val launch = runCatching { context.packageManager.getLaunchIntentForPackage(packageName) }.getOrNull()
+    if (launch == null) {
+        val gameName = if (packageName == BGMI) "BGMI" else "PUBG Mobile"
+        Toast.makeText(context, "$gameName not found. Check that it is installed and selected correctly.", Toast.LENGTH_LONG).show()
+        return
+    }
+    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+    runCatching { context.startActivity(launch) }.onFailure {
+        Toast.makeText(context, "Couldn't launch game: ${it.localizedMessage ?: "unknown error"}", Toast.LENGTH_LONG).show()
     }
 }
 
