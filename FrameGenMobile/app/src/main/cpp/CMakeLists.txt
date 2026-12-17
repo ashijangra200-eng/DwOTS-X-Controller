@@ -10,7 +10,8 @@ set(NCNN_PACKAGE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/ncnn/${ANDROID_ABI}/lib/cmake/
 if(NOT EXISTS "${NCNN_PACKAGE_DIR}/ncnnConfig.cmake")
     message(FATAL_ERROR "ncnn Android Vulkan package missing at ${NCNN_PACKAGE_DIR}")
 endif()
-find_package(ncnn CONFIG REQUIRED PATHS "${NCNN_PACKAGE_DIR}" NO_DEFAULT_PATH)
+set(ncnn_DIR "${NCNN_PACKAGE_DIR}")
+find_package(ncnn CONFIG REQUIRED)
 
 add_library(ncnn_probe SHARED ncnn_probe.cpp)
 target_compile_features(ncnn_probe PRIVATE cxx_std_17)
