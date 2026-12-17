@@ -92,9 +92,11 @@ private fun FrameGenDashboard() {
     var usageAllowed by remember { mutableStateOf(hasUsageAccess(context)) }
     var overlayAllowed by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
     var vulkanInfo by remember { mutableStateOf("Checking Vulkan GPU capabilities…") }
+    var ncnnInfo by remember { mutableStateOf("Checking ncnn Vulkan runtime…") }
 
     LaunchedEffect(Unit) {
         vulkanInfo = withContext(Dispatchers.IO) { VulkanProbe.run() }
+        ncnnInfo = withContext(Dispatchers.IO) { NcnnProbe.run() }
     }
 
     LaunchedEffect(Unit) {
@@ -206,6 +208,10 @@ private fun FrameGenDashboard() {
             InfoRow("SoC", Build.SOC_MODEL.takeIf { it.isNotBlank() } ?: "Not reported")
             Text(vulkanInfo, color = Color.White, fontSize = 12.sp, lineHeight = 18.sp)
             Text("This probes Vulkan directly; it does not yet benchmark RIFE or prove live BGMI frame insertion is possible.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+        }
+        PanelCard("ncnn Vulkan runtime") {
+            Text(ncnnInfo, color = Color.White, fontSize = 12.sp, lineHeight = 18.sp)
+            Text("This checks whether ncnn can initialize its Vulkan backend on this GPU. It is a backend smoke test, not an RIFE benchmark or frame interpolation.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
         }
         PanelCard("Frame generation") {
             StatusPill("LSFG / FRAME INTERPOLATION", "NOT INTEGRATED")
