@@ -20,7 +20,7 @@ jobs:
         with:
           packages: "platform-tools"
       - name: Install Android NDK and CMake
-        run: sdkmanager "ndk;30.0.14206865" "cmake;3.22.1"
+        run: sdkmanager "ndk;30.0.16248370" "cmake;3.22.1"
       - name: Fetch pinned ncnn Android Vulkan package
         run: |
           set -euo pipefail
