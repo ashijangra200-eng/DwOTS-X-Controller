@@ -52,6 +52,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val Bg = Color(0xFF080A0B)
 private val Panel = Color(0xFF171B1E)
@@ -89,6 +91,11 @@ private fun FrameGenDashboard() {
     var game by remember { mutableStateOf("BGMI") }
     var usageAllowed by remember { mutableStateOf(hasUsageAccess(context)) }
     var overlayAllowed by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
+    var vulkanInfo by remember { mutableStateOf("Checking Vulkan GPU capabilities…") }
+
+    LaunchedEffect(Unit) {
+        vulkanInfo = withContext(Dispatchers.IO) { VulkanProbe.run() }
+    }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -205,6 +212,12 @@ private fun FrameGenDashboard() {
             }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Accent)) {
                 Text("SET UP GAME FPS ACCESS", color = Color(0xFF07130C), fontWeight = FontWeight.Bold)
             }
+        }
+        PanelCard("Vulkan GPU diagnostic") {
+            InfoRow("Device", "${Build.MANUFACTURER} ${Build.MODEL}")
+            InfoRow("SoC", Build.SOC_MODEL.takeIf { it.isNotBlank() } ?: "Not reported")
+            Text(vulkanInfo, color = Color.White, fontSize = 12.sp, lineHeight = 18.sp)
+            Text("This probes Vulkan directly; it does not yet benchmark RIFE or prove live BGMI frame insertion is possible.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
         }
         PanelCard("Frame generation") {
             StatusPill("LSFG / FRAME INTERPOLATION", "NOT INTEGRATED")
