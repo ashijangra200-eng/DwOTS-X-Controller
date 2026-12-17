@@ -14,7 +14,7 @@ object SurfaceFlingerFps {
             val layers = command("dumpsys SurfaceFlinger --list").lineSequence().filter { it.contains(pkg, true) }.sortedByDescending { if (it.contains("SurfaceView", true)) 2 else 1 }.take(4).toList()
             for (layer in layers) {
                 val rows = command("dumpsys SurfaceFlinger --latency \"$layer\"").lineSequence().drop(1)
-                val times = rows.mapNotNull { it.trim().split(Regex("\\\\s+")).getOrNull(1)?.toLongOrNull()?.takeIf { n -> n > 0L } }.distinct().toList()
+                val times = rows.mapNotNull { it.trim().split(Regex("\\s+")).getOrNull(1)?.toLongOrNull()?.takeIf { n -> n > 0L } }.distinct().toList()
                 if (times.size >= 3) {
                     val first = times.first(); val last = times.last()
                     val recent = times.filter { last - it <= 2_000_000_000L }
